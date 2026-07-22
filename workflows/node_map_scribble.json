@@ -1,0 +1,7 @@
+{
+  "positive_prompt": {"node_id": "2", "input_key": "text"},
+  "negative_prompt": {"node_id": "3", "input_key": "text"},
+  "seed": {"node_id": "9", "input_key": "seed"},
+  "controlnet_strength": {"node_id": "7", "input_key": "strength"},
+  "input_image": {"node_id": "4", "input_key": "image"}
+}
