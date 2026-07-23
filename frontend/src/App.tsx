@@ -20,6 +20,7 @@ export default function App() {
   const [job, setJob] = useState<JobStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const pollRef = useRef<number | null>(null);
+  const pollSeqRef = useRef(0);
 
   useEffect(() => {
     fetchControlnetTypes()
@@ -41,15 +42,40 @@ export default function App() {
       setError("스케치를 먼저 업로드하세요");
       return;
     }
+    // Clear any interval left over from a previous submit (e.g. a fast double-click
+    // before the disabled state repaints) so we never run two pollers at once.
+    if (pollRef.current !== null) {
+      window.clearInterval(pollRef.current);
+      pollRef.current = null;
+    }
     setError(null);
     setJob({ status: "queued" });
     try {
       const id = await submitGenerate(sketch, params);
       pollRef.current = window.setInterval(async () => {
-        const status = await fetchJobStatus(id);
-        setJob(status);
-        if (status.status === "done" || status.status === "error") {
-          if (pollRef.current !== null) window.clearInterval(pollRef.current);
+        // Guard against out-of-order responses: if a slow tick's fetch resolves
+        // after a later tick has already started, its response is stale — drop it.
+        const seq = ++pollSeqRef.current;
+        try {
+          const status = await fetchJobStatus(id);
+          if (seq !== pollSeqRef.current) return;
+          setJob(status);
+          if (status.status === "done" || status.status === "error") {
+            if (pollRef.current !== null) {
+              window.clearInterval(pollRef.current);
+              pollRef.current = null;
+            }
+          }
+        } catch (e) {
+          if (seq !== pollSeqRef.current) return;
+          if (pollRef.current !== null) {
+            window.clearInterval(pollRef.current);
+            pollRef.current = null;
+          }
+          setJob({
+            status: "error",
+            error_message: "상태 확인 중 오류가 발생했습니다: " + (e instanceof Error ? e.message : String(e)),
+          });
         }
       }, 2000);
     } catch (e) {
