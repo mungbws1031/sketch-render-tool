@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface UploadZoneProps {
   onFileSelected: (file: File) => void;
@@ -8,6 +8,13 @@ export function UploadZone({ onFileSelected }: UploadZoneProps) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Revoke the previous preview's blob URL whenever it's replaced, and on unmount.
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
 
   function handleFile(file: File) {
     if (!["image/png", "image/jpeg"].includes(file.type)) {
@@ -25,11 +32,21 @@ export function UploadZone({ onFileSelected }: UploadZoneProps) {
     if (file) handleFile(file);
   }
 
+  function handleKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      inputRef.current?.click();
+    }
+  }
+
   return (
     <div
       onDrop={handleDrop}
       onDragOver={(e) => e.preventDefault()}
       onClick={() => inputRef.current?.click()}
+      onKeyDown={handleKeyDown}
+      role="button"
+      tabIndex={0}
       style={{ border: "2px dashed #888", borderRadius: 8, padding: 24, textAlign: "center", cursor: "pointer" }}
     >
       <input
