@@ -16,13 +16,26 @@ export function ResultPanel({ job }: ResultPanelProps) {
   if (job.status === "error") {
     return <p style={{ color: "red" }}>오류: {job.error_message}</p>;
   }
+
+  async function handleDownload() {
+    if (!job?.image_url) return;
+    const res = await fetch(`${API_BASE}${job.image_url}`);
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = job.image_url.split("/").pop() ?? "sketchforge-result.png";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div>
       <img src={`${API_BASE}${job.image_url}`} alt="렌더 결과" style={{ maxWidth: "100%" }} />
       <div>
-        <a href={`${API_BASE}${job.image_url}`} download>
+        <button type="button" onClick={handleDownload}>
           다운로드
-        </a>
+        </button>
       </div>
       {job.params_used && (
         <pre style={{ fontSize: 12, whiteSpace: "pre-wrap" }}>{JSON.stringify(job.params_used, null, 2)}</pre>
