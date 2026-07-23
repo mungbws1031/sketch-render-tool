@@ -58,9 +58,14 @@ def _discover_controlnet_types() -> dict[str, tuple[Path, Path]]:
 def _validate_image(upload: UploadFile, data: bytes) -> None:
     if upload.content_type not in ALLOWED_CONTENT_TYPES:
         raise HTTPException(400, f"지원하지 않는 이미지 형식입니다: {upload.content_type}")
-    img = Image.open(BytesIO(data))
-    if max(img.size) > MAX_IMAGE_SIZE:
-        raise HTTPException(400, f"이미지가 너무 큽니다 (최대 {MAX_IMAGE_SIZE}px)")
+    try:
+        img = Image.open(BytesIO(data))
+        if max(img.size) > MAX_IMAGE_SIZE:
+            raise HTTPException(400, f"이미지가 너무 큽니다 (최대 {MAX_IMAGE_SIZE}px)")
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(400, "손상되었거나 지원하지 않는 이미지 파일입니다")
 
 
 def _run_generation(job_id: str, image_filename: str, params: dict, controlnet_type: str) -> None:
@@ -130,7 +135,8 @@ async def generate(
     _validate_image(sketch, data)
 
     job_id = str(uuid.uuid4())
-    image_filename = f"{job_id}_{sketch.filename}"
+    suffix = Path(sketch.filename or "").suffix or ".png"
+    image_filename = f"{job_id}{suffix}"
     COMFYUI_INPUT_DIR.mkdir(parents=True, exist_ok=True)
     (COMFYUI_INPUT_DIR / image_filename).write_bytes(data)
 
