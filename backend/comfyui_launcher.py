@@ -1,6 +1,7 @@
 import subprocess
 import time
 from pathlib import Path
+from urllib.parse import urlparse
 
 
 def ensure_comfyui_running(client, comfyui_dir: Path, python_exe: str = "python", startup_timeout: float = 60.0) -> bool:
@@ -9,8 +10,12 @@ def ensure_comfyui_running(client, comfyui_dir: Path, python_exe: str = "python"
     if client.is_alive():
         return True
 
+    parsed = urlparse(client.base_url)
+    host = parsed.hostname or "127.0.0.1"
+    port = parsed.port or 8188
+
     subprocess.Popen(
-        [python_exe, "main.py", "--listen", "127.0.0.1", "--port", "8188"],
+        [python_exe, "main.py", "--listen", host, "--port", str(port)],
         cwd=str(comfyui_dir),
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
