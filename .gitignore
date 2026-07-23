@@ -13,3 +13,6 @@ frontend/dist/
 outputs/*.png
 !outputs/.gitkeep
 .env
+
+# Phase 0 validation render outputs (large, not needed for reproducing pipeline)
+workflows/samples/results/
